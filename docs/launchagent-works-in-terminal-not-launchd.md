@@ -84,6 +84,12 @@ Modern macOS also has Service Management and background-item behavior for app-bu
 
 If the automation belongs to an installed app, review the app’s supported setup before manually editing its helper configuration.
 
+## 10. Check privacy and runtime availability
+
+A command that works in Terminal may still fail when a LaunchAgent runs. For jobs that read or write Desktop, Documents, Downloads, iCloud or other File Provider content, or a network or removable volume, check the exact target and confirm the file and volume are available when the job runs.
+
+This utility does not inspect macOS privacy grants, determine which app should receive access, or guarantee that a network or removable volume will be mounted at run time. It reports local plist and filesystem facts only. Do not grant broad Full Disk Access to Terminal or a shell as a troubleshooting shortcut. Apple warns that Full Disk Access can expose all files on your Mac, including messages, email, photos, and videos. If macOS offers access to specific folders, choose only the folders the trusted app needs. If you are unsure which app or folder needs access, stop and ask the app developer. [Apple's current guidance on Full Disk Access](https://support.apple.com/en-us/149699).
+
 ## Faster first-pass diagnosis
 
 [Mac Automation Doctor Free](../README.md) performs a local, read-only pass over several of these deterministic failure points, including plist validity, missing executables, duplicate labels, directories, permissions, and related automation context.
