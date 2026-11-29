@@ -90,7 +90,7 @@ The separate paid [Mac Automation Doctor v1 release on itch.io](https://cenluma.
 
 The v1 download is a ZIP of Python source and documentation, not a signed `.app`; its included README shows how to run it with `/usr/bin/python3`. This current v1 does **not** include interactive HTML reports, historical comparisons/diffs, or sanitized support-bundle export.
 
-The tool makes no network or AI/model calls at runtime. Its included `TERMS.md` discloses AI assistance for drafting, organization, and testing support.
+The tool makes no network or AI/model calls at runtime. This README discloses AI assistance for drafting, organization, and testing support.
 
 ## Privacy and safety
 
