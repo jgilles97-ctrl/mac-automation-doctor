@@ -69,7 +69,7 @@ jobs:
                   zf.writestr(zi, files[name])
 
           digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-          expected = '75200775c27377c9affad10c52b1be74b99b05229b083265db68d1f60165f0fc'
+          expected = 'e89364bf873dd80fd13ad2fa9c9dda50c847dc01e7a5e15baea0bf6697aefe7d'
           if digest != expected:
               raise SystemExit(f'ZIP_SHA_MISMATCH expected={expected} actual={digest}')
 
