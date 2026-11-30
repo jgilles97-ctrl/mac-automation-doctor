@@ -25,7 +25,12 @@ python3 mac_automation_doctor_free.py --output /path/to/report_dir
 python3 mac_automation_doctor_free.py --stdout
 ```
 
-## Upgrade to Mac Automation Doctor Pro
-To unlock system-wide and optional Apple launchd scopes, interactive HTML reports, historical diffs, richer PATH/context diagnostics, and sanitized support bundle export, upgrade to **Mac Automation Doctor Pro**.
+## Paid v1 product link
 
-The Free Edition does not hard-code a temporary storefront. Set `MAC_AUTOMATION_DOCTOR_PRO_URL` when a current Pro destination is available; leaving it unset does not affect any diagnostic behavior.
+The report includes a link to the separate paid v1 seller page. Set
+`MAC_AUTOMATION_DOCTOR_PRO_URL` to change that link; this setting changes
+only the URL and does not change the Free Edition's behavior.
+
+This Free Edition does not make a feature comparison or promise what the paid
+v1 includes. Check the current seller page for the exact contents, price,
+requirements, and limitations.
