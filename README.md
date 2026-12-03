@@ -4,7 +4,7 @@
 
 Mac Automation Doctor Free is a local, read-only troubleshooting tool for macOS LaunchAgents and background automation. It looks for common deterministic problems that can make a script or scheduled job work manually but fail when `launchd` runs it.
 
-The separate paid v1 is listed at **$9 or more** on [itch.io](https://cenluma.itch.io/mac-automation-doctor).
+Checking a job installed for everyone on the Mac? The $9 edition also scans system-wide LaunchAgents and LaunchDaemons and flags duplicate job names across folders. [Get Mac Automation Doctor v1 on itch.io.](https://cenluma.itch.io/mac-automation-doctor)
 
 ## See what it reports
 
