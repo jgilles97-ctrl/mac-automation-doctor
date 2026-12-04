@@ -21,8 +21,11 @@ from collections import Counter
 from typing import Any
 
 SCHEMA = "MAC_AUTOMATION_DOCTOR_FREE_REPORT_V1"
-DEFAULT_UPGRADE_URL = "https://cenluma.itch.io/mac-automation-doctor"
-UPGRADE_URL = os.environ.get("MAC_AUTOMATION_DOCTOR_PRO_URL", DEFAULT_UPGRADE_URL).strip() or DEFAULT_UPGRADE_URL
+DEFAULT_PAID_V1_PRODUCT_URL = "https://cenluma.itch.io/mac-automation-doctor"
+PAID_V1_PRODUCT_URL = (
+    os.environ.get("MAC_AUTOMATION_DOCTOR_PRO_URL", DEFAULT_PAID_V1_PRODUCT_URL).strip()
+    or DEFAULT_PAID_V1_PRODUCT_URL
+)
 
 # Finding definitions table for Free Edition
 FINDING_CATALOG: dict[str, dict[str, str]] = {
@@ -343,6 +346,12 @@ def scan_plist(path: pathlib.Path, home: pathlib.Path) -> dict[str, Any]:
         row["parse_error_type"] = type(e).__name__
         return row
 
+    if not isinstance(obj, dict):
+        row["warnings"].append("plist_parse_error")
+        row["parse_error_type"] = "InvalidPlistRoot"
+        row["parse_error_root_type"] = type(obj).__name__
+        return row
+
     row["parse_ok"] = True
 
     label = obj.get("Label")
@@ -535,24 +544,47 @@ def markdown_report(report: dict[str, Any]) -> str:
 
             lines += [f"### Service: `{label}` ({scope})", f"- **Plist:** `{plist}`", f"- **Program:** `{prog}`", ""]
             for w in row.get("warnings", []):
-                det = build_finding_details(w)
+                root_type = row.get("parse_error_root_type") if w == "plist_parse_error" else None
+                if root_type:
+                    det = {
+                        "severity": FINDING_CATALOG[w]["severity"],
+                        "title": "Invalid Property List Root Type",
+                        "why_it_matters": (
+                            f"This plist is readable, but its top-level value is {root_type}; "
+                            "a launchd job plist must have a dictionary root."
+                        ),
+                        "remediation_guidance": (
+                            "Use a dictionary as the top-level plist value, with launchd "
+                            "settings such as Label and ProgramArguments inside it."
+                        ),
+                    }
+                else:
+                    det = build_finding_details(w)
                 lines += [
                     f"#### [{det['severity']}] {det['title']} (`{w}`)",
                     f"- **Why this matters:** {det['why_it_matters']}",
                     f"- **Remediation guidance:** {det['remediation_guidance']}",
-                    "",
                 ]
+                if w == "plist_parse_error" and row.get("parse_error_type"):
+                    detail = row["parse_error_type"]
+                    if root_type:
+                        detail += f" (readable root type: {root_type}; expected dictionary)"
+                    lines.append(f"- **Parse result:** {detail}")
+                lines.append("")
 
     lines += [
-        "## Separate paid v1 release",
-        "The frozen QA ZIP expands the scan beyond the Free edition's user LaunchAgents scope.",
-        "- **System-wide scans:** includes the user's ~/Library/LaunchAgents, /Library/LaunchAgents, and /Library/LaunchDaemons.",
-        "- **Apple system scans:** --include-apple adds /System/Library/LaunchAgents and /System/Library/LaunchDaemons.",
-        "- **Reports:** checks duplicate labels across scanned scopes and produces JSON and Markdown reports with the same local memory, swap, and home-disk summary.",
-        "The paid v1 release does not include interactive HTML reports, historical diffs, support-bundle export, or automatic repairs.",
-        "The buyer download is a ZIP of Python source and documentation, not a signed macOS app.",
+        "## Free edition scope",
+        "This report checks only the current user's ~/Library/LaunchAgents folder.",
+        "Free also records a local snapshot of macOS version, memory pressure, swap, home-disk space, load average, and PATH/runtime availability.",
         "",
-        (f"Paid v1 product page: {UPGRADE_URL}" if UPGRADE_URL else "Paid v1 product page: not configured in this copy."),
+        "## Separate paid Mac Automation Doctor v1",
+        "The separate paid v1 ZIP scans the current user's ~/Library/LaunchAgents, /Library/LaunchAgents, and /Library/LaunchDaemons.",
+        "With --include-apple, it also scans /System/Library/LaunchAgents and /System/Library/LaunchDaemons.",
+        "It checks duplicate labels across the scopes it scans and produces JSON and Markdown reports with local memory, swap, and home-disk information.",
+        "The paid v1 does not include interactive HTML reports, historical comparisons/diffs, sanitized support-bundle export, or automatic repairs.",
+        "The paid v1 download is a ZIP of Python source and documentation, not a signed macOS app.",
+        "",
+        f"Paid product page: [Mac Automation Doctor v1]({PAID_V1_PRODUCT_URL})",
         "",
         "## Usage & Safety Notice",
         "Mac Automation Doctor Free Edition does not mutate inspected launchd/system configuration or terminate processes. It only creates the requested local report files.",
@@ -586,13 +618,10 @@ def main() -> int:
     if unavailable_options:
         print(f"Notice: {', '.join(unavailable_options)} are not run by this Free v1 script.")
         if args.include_apple:
-            print("The separate paid v1 release adds /Library scans and optional /System/Library scans with --include-apple.")
-            if UPGRADE_URL:
-                print(f"Paid v1 product page: {UPGRADE_URL}")
-            else:
-                print("Paid v1 product page is not configured in this copy.")
+            print("The separate paid v1 scans /Library/LaunchAgents and /Library/LaunchDaemons; --include-apple adds the /System/Library launchd folders.")
+            print(f"Paid v1 product page: {PAID_V1_PRODUCT_URL}")
         if args.diff or args.export_support_bundle:
-            print("The current paid v1 release does not include HTML reports, historical diffs, or support-bundle export.")
+            print("The paid v1 does not include historical comparisons/diffs or sanitized support-bundle export.")
 
     home = pathlib.Path.home()
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -615,11 +644,12 @@ def main() -> int:
         "services": services,
         "upgrade_info": {
             "pro_features": [
-                "Expanded scan of /Library/LaunchAgents and /Library/LaunchDaemons",
+                "Expanded scan of the current user's ~/Library/LaunchAgents, /Library/LaunchAgents, and /Library/LaunchDaemons",
                 "Optional Apple system scan of /System/Library/LaunchAgents and /System/Library/LaunchDaemons with --include-apple",
                 "Duplicate-label checks across scanned scopes",
+                "JSON and Markdown reports with local memory, swap, and home-disk information",
             ],
-            "upgrade_url": UPGRADE_URL or None,
+            "upgrade_url": PAID_V1_PRODUCT_URL,
         },
     }
 
@@ -638,7 +668,7 @@ def main() -> int:
         print(f"report_md={md_path}")
         print(f"services_scanned={summary['service_count']}")
         print(f"services_with_warnings={summary['services_with_warnings']}")
-        print(f"upgrade_url={UPGRADE_URL or 'NOT_CONFIGURED'}")
+        print(f"upgrade_url={PAID_V1_PRODUCT_URL}")
 
     return 0
 

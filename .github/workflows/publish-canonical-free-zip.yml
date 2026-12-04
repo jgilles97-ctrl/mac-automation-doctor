@@ -69,7 +69,7 @@ jobs:
                   zf.writestr(zi, files[name])
 
           digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-          expected = 'cff0f4233a193580ddf7bfb9b59a350fafbf2a067aab22492d9b6230c63c4c78'
+          expected = '55fce46b48c0fb59a630def9208ddca69153ec144d5394734dc6446ebdce1438'
           if digest != expected:
               raise SystemExit(f'ZIP_SHA_MISMATCH expected={expected} actual={digest}')
 
@@ -90,7 +90,7 @@ jobs:
           (out / 'BUILD-RECEIPT.txt').write_text(
               'MAC_AUTOMATION_DOCTOR_FREE_CANONICAL=PASS\n'
               f'SHA256={digest}\n'
-              'SOURCE_CODE_GIT_BLOB=971d6c4407508ea606152d491a31b3e9ce61be94\n'
+              'SOURCE_CODE_GIT_BLOB=071a705923286edad5e70ab666894bc53ca62038\n'
               'TERMS_GIT_BLOB=e989109c0cc44a84a1df18c22bb234abde704a3f\n',
               encoding='utf-8',
           )
