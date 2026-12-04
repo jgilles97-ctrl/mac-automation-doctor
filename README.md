@@ -18,9 +18,9 @@ These screenshots use synthetic sample data. They show the real Free 1.0 report 
 
 ## Download
 
-**[Download Mac Automation Doctor Free 1.0](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.0-free/mac-automation-doctor-free.zip)**
+**[Download Mac Automation Doctor Free 1.0.1](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.1-free/mac-automation-doctor-free.zip)**
 
-SHA-256: `2c621d6acad0553c3da744c88be2417b72594c2786873c595eb4fb807fa06249`
+SHA-256: `55fce46b48c0fb59a630def9208ddca69153ec144d5394734dc6446ebdce1438`
 
 The ZIP contents are inspectable source files and documentation. The diagnostic is read-only: it reports likely causes and does not unload services, kill processes, edit plists, or apply repairs.
 
