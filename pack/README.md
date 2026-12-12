@@ -1,4 +1,4 @@
-# Mac Automation Doctor Free
+# Mac Automation Doctor Free 1.0.2
 
 Mac Automation Doctor Free is a local, read-only diagnostic for macOS background automation. It checks the current user's `~/Library/LaunchAgents` folder and saves Markdown and JSON reports locally.
 
@@ -32,6 +32,14 @@ cd mac-automation-doctor-free
 
 Python 3.9 or newer is required. By default, reports are saved under `~/Desktop/Mac-Automation-Doctor-Free-Reports/`. Open the newest folder and review `report.md` and `report.json`. You can also pass `--output DIR` to choose a report folder or `--stdout` to print the Markdown report in Terminal.
 
+Open the file shown after `report_md=`. `PASS` means the report was written. Read `services_scanned` and `services_with_warnings` to see what the tool found. With `--stdout`, Terminal shows the report instead of those summary lines. Both files are still saved.
+
+## What changed in 1.0.2
+
+- Runtime checks locate the tools without starting them. The scan no longer asks for your Shortcuts list. Older Free JSON reports can contain the first Shortcut name. Review old files before sharing.
+- In the JSON system snapshot, `console_user` says "not collected", `path_dirs` lists only common command folders found on PATH, and runtime `version_info` is null. A command's location can still appear.
+- A `KeepAlive` setting with an unsupported value now gives `keep_alive_unreported` and a null field for that job. Standard Boolean settings and condition maps are preserved. A date or a binary value here could previously stop both reports.
+
 ## Separate paid Mac Automation Doctor v1
 
 The separate [Mac Automation Doctor v1](https://cenluma.itch.io/mac-automation-doctor) is a different ZIP, not an upgrade switch inside this Free tool. It scans the current user's `~/Library/LaunchAgents`, `/Library/LaunchAgents`, and `/Library/LaunchDaemons`. Its `--include-apple` option also scans `/System/Library/LaunchAgents` and `/System/Library/LaunchDaemons`. It checks duplicate labels across the scopes it scans and creates JSON and Markdown reports with local memory, swap, and home-disk information.
@@ -40,9 +48,9 @@ The paid v1 does not include interactive HTML reports, historical comparisons or
 
 ## Privacy and safety
 
-The diagnostic runs locally. It makes no network or AI/model calls, uses no telemetry, and does not use `sudo`, change launchd settings, unload services, kill processes, or apply repairs. Reports can contain your console username, job labels, and file paths. Review the reports before sharing them.
+The diagnostic runs locally. It makes no network or AI/model calls, uses no telemetry, and does not use `sudo`, change launchd settings, unload services, kill processes, or apply repairs. Both reports can contain job labels, file paths or other identifying details. The JSON can also include conditions from KeepAlive. Review each file before sharing it.
 
-AI assistance supported drafting, organization, and testing. It does not make network or AI/model calls at runtime.
+AI assisted with the code, documentation and tests for this update. It does not make network or AI/model calls at runtime.
 
 ## Terms
 

@@ -35,6 +35,12 @@ FINDING_CATALOG: dict[str, dict[str, str]] = {
         "why_it_matters": "launchd cannot parse this plist file due to XML/binary formatting errors, causing the background service to fail entirely at boot/login.",
         "remediation_guidance": "Run `plutil -lint <plist_path>` in Terminal to see the exact line/syntax error, then edit the plist file to fix malformed tags or structures.",
     },
+    "keep_alive_unreported": {
+        "severity": "MEDIUM",
+        "title": "Review the KeepAlive setting",
+        "why_it_matters": "This report cannot represent that KeepAlive value. The rest of the job is still shown.",
+        "remediation_guidance": "Check the original file. KeepAlive normally holds a Boolean or a dictionary of conditions.",
+    },
     "missing_label": {
         "severity": "MEDIUM",
         "title": "Missing Service Label Key",
@@ -176,31 +182,27 @@ def sanitize_value(val: Any, home: pathlib.Path | None = None) -> Any:
     return val
 
 
-def console_user() -> str:
-    rc, out, _ = run_readonly(["/usr/bin/stat", "-f", "%Su", "/dev/console"], 3)
-    return out if rc == 0 and out else "unknown"
-
-
-def get_runtime_presence() -> dict[str, dict[str, Any]]:
-    runtimes = [
-        ("python3", ["/usr/bin/python3", "--version"]),
-        ("zsh", ["/bin/zsh", "--version"]),
-        ("bash", ["/bin/bash", "--version"]),
-        ("node", ["node", "--version"]),
-        ("ruby", ["/usr/bin/ruby", "--version"]),
-        ("perl", ["/usr/bin/perl", "--version"]),
-        ("osascript", ["/usr/bin/osascript", "-e", "return 1"]),
-        ("shortcuts", ["/usr/bin/shortcuts", "list"]),
-    ]
+def get_runtime_presence(home: pathlib.Path | None = None) -> dict[str, dict[str, Any]]:
+    """Locate tools without running them or reading any personal Shortcuts."""
+    home = home if home is not None else pathlib.Path.home()
+    runtimes = {
+        "python3": "/usr/bin/python3",
+        "zsh": "/bin/zsh",
+        "bash": "/bin/bash",
+        "node": "node",
+        "ruby": "/usr/bin/ruby",
+        "perl": "/usr/bin/perl",
+        "osascript": "/usr/bin/osascript",
+        "shortcuts": "/usr/bin/shortcuts",
+    }
     res: dict[str, dict[str, Any]] = {}
-    for name, cmd in runtimes:
-        bin_path = shutil.which(cmd[0])
-        if bin_path:
-            rc, out, err = run_readonly([bin_path] + cmd[1:], 3)
-            ver_line = (out or err).splitlines()[0] if (out or err) else "present"
-            res[name] = {"present": True, "path": bin_path, "version_info": ver_line[:80]}
-        else:
-            res[name] = {"present": False, "path": None, "version_info": None}
+    for name, executable in runtimes.items():
+        found = shutil.which(executable)
+        res[name] = {
+            "present": found is not None,
+            "path": home_redact(found, home) if found else None,
+            "version_info": None,
+        }
     return res
 
 
@@ -251,15 +253,15 @@ def system_snapshot(home: pathlib.Path) -> dict[str, Any]:
     return {
         "macos_version": macos if rc == 0 else "unknown",
         "macos_build": build if rc2 == 0 else "unknown",
-        "console_user": console_user(),
+        "console_user": "not collected",
         "memory_free_percent": free_pct,
         "swap_used_mb": swap_used_mb,
         "home_disk_free_gb": disk_free_gb,
         "home_disk_total_gb": disk_total_gb,
         "load_average_1_5_15": load,
-        "path_dirs": path_dirs,
+        "path_dirs": [d for d in path_dirs if d in common_dirs],
         "missing_common_path_dirs": missing_common,
-        "runtimes": get_runtime_presence(),
+        "runtimes": get_runtime_presence(home),
         "warnings": system_warnings,
     }
 
@@ -412,7 +414,23 @@ def scan_plist(path: pathlib.Path, home: pathlib.Path) -> dict[str, Any]:
     run_at_load = bool(obj.get("RunAtLoad", False))
     keep_alive = obj.get("KeepAlive", False)
     row["run_at_load"] = run_at_load
-    row["keep_alive"] = keep_alive
+    # Keep normal Boolean settings and maps, including PathState. Do not
+    # serialize unrelated plist data, dates, UIDs or arbitrary nested values.
+    if isinstance(keep_alive, bool):
+        row["keep_alive"] = keep_alive
+    elif isinstance(keep_alive, dict) and all(
+        isinstance(key, str) and (
+            isinstance(value, bool) or (
+                isinstance(value, dict) and all(
+                    isinstance(k, str) and isinstance(v, bool) for k, v in value.items()
+                )
+            )
+        ) for key, value in keep_alive.items()
+    ):
+        row["keep_alive"] = keep_alive
+    else:
+        row["keep_alive"] = None
+        row["warnings"].append("keep_alive_unreported")
     return row
 
 
@@ -495,7 +513,6 @@ def markdown_report(report: dict[str, Any]) -> str:
         "",
         "## System Overview",
         f"- **macOS:** {sysinfo['macos_version']} (Build {sysinfo['macos_build']})",
-        f"- **Console User:** `{sysinfo['console_user']}`",
         f"- **Memory Free:** {sysinfo['memory_free_percent']}%",
         f"- **Swap Used:** {sysinfo['swap_used_mb']} MB",
         f"- **Home Disk Free:** {sysinfo['home_disk_free_gb']} GB / {sysinfo['home_disk_total_gb']} GB",
@@ -588,6 +605,7 @@ def markdown_report(report: dict[str, Any]) -> str:
         "",
         "## Usage & Safety Notice",
         "Mac Automation Doctor Free Edition does not mutate inspected launchd/system configuration or terminate processes. It only creates the requested local report files.",
+        "Review both reports before sharing. Job names, paths and conditions can identify you or your projects.",
         "Review each recommendation manually before altering launchd plists or system configurations.",
         "",
     ]
