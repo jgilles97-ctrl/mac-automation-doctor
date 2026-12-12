@@ -8,7 +8,7 @@ Checking a job installed for everyone on the Mac? The $9 edition also scans syst
 
 ## See what it reports
 
-These screenshots use synthetic sample data. They show the real Free 1.0 report structure without exposing anyone's Mac, username, files, logs, or LaunchAgents.
+These examples use fictional jobs and the original Free 1.0 layout. [See what a missing helper looks like in Free 1.0.3](docs/launchagent-after-uninstall.md#what-a-missing-program-looks-like).
 
 | Summary | Example finding | Safety scope |
 | --- | --- | --- |
@@ -18,57 +18,43 @@ These screenshots use synthetic sample data. They show the real Free 1.0 report 
 
 ## Download
 
-**[Download Mac Automation Doctor Free 1.0.2](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.2-free/mac-automation-doctor-free.zip)**
+**[Download Mac Automation Doctor Free 1.0.3](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.3-free/mac-automation-doctor-free.zip)**
 
-SHA-256: `7f9cdfdd5e8fe3e9d5e7b05197f27a737216bdb67a780d16bf88e2692db8bdc2`
+SHA-256: `2935115520cff44b808ea43ede469d7c26a59e2492a1ddbb4dd1509250f44aa2`
 
-[What changed in 1.0.2](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/tag/v1.0.2-free) · [Earlier releases](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases)
+[What changed in 1.0.3](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/tag/v1.0.3-free) · [Earlier releases](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases)
 
 The ZIP includes the Python script, a README and the usage terms. It does not unload services, stop processes, change job settings or apply repairs.
 
 ## What it checks
 
-Mac Automation Doctor Free checks common failure points such as:
+- **Which job is this?** Free compares the actual `Label` values. It flags a repeated label and reports missing labels separately.
+- **Is the program still there?** An absolute path can point to a missing program or a broken link. Free marks a command as unverified when it can't establish the location.
+- **Can the job use its folders?** Check whether the working directory and the folders for its logs exist. The scan also flags some permission problems.
+- **Could it read the settings?** A malformed file gets an entry of its own. If a folder couldn't be listed, the report calls out the incomplete scan.
 
-- LaunchAgent plist syntax and configuration problems;
-- missing or invalid executables;
-- duplicate launchd labels;
-- missing working, output, or log directories;
-- path and runtime-context problems;
-- permissions that may prevent expected execution;
-- local resource-pressure signals that can make background automation unreliable.
-
-It is especially useful for the classic case where **a command works when you run it yourself, but the same automation does not behave correctly as a LaunchAgent**.
+A report describes the files at scan time. It can't tell you whether macOS loaded the job or when it last ran.
 
 ## Troubleshooting guides
 
-If you want to understand the problem before running anything, start here:
+You can work through these checks without a download.
+
+- [Did uninstalling an app leave a LaunchAgent behind?](docs/launchagent-after-uninstall.md)
 
 - [LaunchAgent works in Terminal but not in launchd](docs/launchagent-works-in-terminal-not-launchd.md)
 - [`launchctl bootstrap` failed: what to check before retrying](docs/launchctl-bootstrap-failed.md)
 - [Why launchd cannot find a command that works in Terminal](docs/launchd-path-different-from-terminal.md)
 
-These guides are intentionally useful without requiring a purchase or download.
-
 ## What it does *not* do
 
-The diagnostic is intentionally conservative:
-
-- no automatic repairs;
-- no `sudo` requirement for its intended user-level scan;
-- no process killing or service unloading;
-- no telemetry;
-- no cloud AI dependency;
-- no network calls for diagnostic decisions.
-
-It diagnoses and explains. You decide what to change.
+The tool writes reports. It leaves running processes and job settings alone. It needs no administrator password and has no telemetry. The scan makes no web or AI requests. macOS handles file access, including paths on mounted volumes.
 
 ## Quick start
 
 1. Unzip the download. You’ll need macOS and Python 3.9 or later.
 2. In Terminal, type `cd` followed by a space. Drag in the extracted folder and press Return.
 3. Run `python3 mac_automation_doctor_free.py`.
-4. Open the file shown after `report_md=`. A `PASS` means the report was written. Check `services_scanned` and `services_with_warnings` to see what the tool found.
+4. Open the file shown after `report_md=`. A `PASS` means the report was written. Check `services_scanned` and `services_with_warnings` to see what the tool found. If you see `PARTIAL`, check which folder was skipped.
 
 The scan saves `report.md` and `report.json` together in a new folder under `~/Desktop/Mac-Automation-Doctor-Free-Reports/`. Use `--output DIR` to choose a folder. With `--stdout`, Terminal displays the report in place of the summary lines and both files are still saved.
 
@@ -83,9 +69,11 @@ The scan saves `report.md` and `report.json` together in a new folder under `~/D
 
 ## Free and the current $9 release
 
-The **Free** edition is a useful no-cost, source-visible diagnostic for the current user's `~/Library/LaunchAgents`. It includes local system metrics and JSON/Markdown reports.
+Start with **Free** for jobs in your own `~/Library/LaunchAgents`. It’s a source-visible Python utility. You get Markdown and JSON reports with a snapshot of memory, swap and disk space.
 
 The separate paid [Mac Automation Doctor v1 release on itch.io](https://cenluma.itch.io/mac-automation-doctor) costs **$9 or more**. The recommended paid download is `mac-automation-doctor-v1.0.1.zip`. It expands the scan to the current user's `~/Library/LaunchAgents`, `/Library/LaunchAgents`, and `/Library/LaunchDaemons`. Running it with `--include-apple` also scans `/System/Library/LaunchAgents` and `/System/Library/LaunchDaemons`. It checks duplicate labels across the scopes it scans and includes the same local memory, swap, and home-disk summary plus JSON/Markdown reports.
+
+In paid 1.0.1, a filename can be mistaken for a job label when a setting is missing or unreadable. Compare the actual `Label` values before treating a duplicate warning as a match. For commands without an absolute path, check the job’s own environment.
 
 The paid ZIP contains Python source and documentation. It requires Terminal and Python 3 at `/usr/bin/python3`. It has no signed app, interactive HTML report, scan history or sanitized support export.
 
@@ -95,11 +83,11 @@ AI helped with code, documentation and tests. The scan runs locally without call
 
 ## Privacy and safety
 
-Free 1.0.2 no longer asks your Mac to list Shortcuts. Older Free JSON reports can include the first Shortcut name. Review both report files for job names, paths and other personal details before sharing. The scan sends no reports to Cenluma.
+Since version 1.0.2, Free no longer asks your Mac to list Shortcuts. Older Free JSON reports can include the first Shortcut name. Review both report files for job names, paths and other personal details before sharing. The scan sends no reports to Cenluma. Your Mac may sync the Desktop. Choose a folder outside cloud sync with `--output DIR` if you want reports to stay on one device.
 
 ## Scope
 
-This tool focuses on deterministic macOS background-automation diagnostics. It cannot guarantee a fix for every Apple security, MDM, sandbox, background-item, network, third-party-app, or permission problem, and it does not replace careful review of the specific automation you are troubleshooting.
+Use these reports to check files on disk. For an app-managed helper or an issue involving device management, ask the app publisher or your Mac administrator.
 
 ## License / terms
 
@@ -107,4 +95,4 @@ See [TERMS.md](TERMS.md) for license and usage terms.
 
 ---
 
-Built by **Cenluma** — practical local-first tools for automation, diagnostics, and everyday technology.
+Built by [Cenluma](https://cenluma.com/).

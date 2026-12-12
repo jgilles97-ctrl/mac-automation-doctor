@@ -16,7 +16,7 @@ The `Label` should be unique for the launchd domain where the job is being loade
 
 ## 3. Verify the executable in `Program` / `ProgramArguments`
 
-Check that the referenced executable really exists:
+If `Program` is set, check its absolute path. If it’s absent, a conventional standalone job can use the first entry in `ProgramArguments`. Use the actual path in place of the example below.
 
 ```bash
 ls -l /absolute/path/to/executable
@@ -30,10 +30,10 @@ Do not assume `launchd` sees the same PATH, aliases, shell functions, or version
 
 Check directories used for:
 
-- the working directory;
-- standard output;
-- standard error;
-- application data;
+- the working directory
+- standard output
+- standard error
+- application data
 - scripts or helper tools.
 
 A missing or inaccessible directory can prevent the job from behaving as expected.
@@ -72,16 +72,14 @@ The attribute's presence or absence alone does not identify the cause. Do not re
 
 ## Read-only first-pass check
 
-[Mac Automation Doctor Free](../README.md) checks several common deterministic causes before you start editing or repeatedly reloading jobs:
+[Mac Automation Doctor Free](../README.md) checks your own LaunchAgents for common launch problems.
 
-- plist validity;
-- missing executables;
-- duplicate labels;
-- missing working/log directories;
-- relevant permission problems;
-- local automation/runtime context.
+- Unreadable or malformed settings files
+- Missing programs and folders
+- Matching labels in different files
+- Some permission problems
 
-**[Download Mac Automation Doctor Free 1.0.2](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.2-free/mac-automation-doctor-free.zip)**
+**[Download Mac Automation Doctor Free 1.0.3](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.3-free/mac-automation-doctor-free.zip)**
 
 The diagnostic writes local Markdown and JSON reports. It leaves your plist and running services alone.
 

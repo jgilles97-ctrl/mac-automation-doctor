@@ -8,7 +8,7 @@ Apple documents `launchd` as the supported macOS mechanism for managing agents a
 
 Do not assume `launchd` can find the same command that your interactive shell finds.
 
-If your plist contains `ProgramArguments`, the first item should identify the executable you expect to run. Prefer a real absolute path when practical rather than depending on shell aliases, shell startup files, or an interactive PATH.
+If the plist declares `Program`, check that absolute path first. When `Program` is absent, a standalone job can use the first item in `ProgramArguments`. A command name may be valid there, but launchd can search different folders than Terminal. For an app-managed `BundleProgram`, consult the publisher’s documentation.
 
 Useful checks in Terminal:
 
@@ -39,13 +39,13 @@ A valid XML plist is necessary, but it does not prove that every referenced exec
 
 ## 4. Check Label and ProgramArguments
 
-A launchd job should have a unique `Label`. Apple’s launchd documentation also describes `ProgramArguments` as the tokenized program and argument array.
+A launchd job needs a unique `Label` within its own domain. The filename alone cannot establish a conflict. Apple’s launchd documentation also describes `ProgramArguments` as the tokenized program and argument array.
 
 Common mistakes include:
 
-- duplicate labels;
-- wrong executable path;
-- accidentally putting a whole shell command into one argument when a shell was not explicitly invoked;
+- repeated labels in the same launchd domain
+- wrong executable path
+- accidentally putting a whole shell command into one argument when a shell was not explicitly invoked
 - assuming shell expansion such as `$HOME`, wildcards, aliases, or pipes will happen automatically.
 
 If you need shell syntax, call the shell explicitly and understand the quoting involved.
@@ -92,9 +92,9 @@ This utility does not inspect macOS privacy grants, determine which app should r
 
 ## Faster first-pass diagnosis
 
-[Mac Automation Doctor Free](../README.md) performs a local, read-only pass over several of these deterministic failure points, including plist validity, missing executables, duplicate labels, directories, permissions, and related automation context.
+[Mac Automation Doctor Free](../README.md) checks the settings in your own LaunchAgents folder. Look for a missing executable, an unreadable plist or a working directory that no longer exists. If it flags an unverified command, check the job's search path.
 
-**[Download Mac Automation Doctor Free 1.0.2](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.2-free/mac-automation-doctor-free.zip)**
+**[Download Mac Automation Doctor Free 1.0.3](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.3-free/mac-automation-doctor-free.zip)**
 
 It makes no automatic repairs, requires no cloud AI service for diagnostic decisions, and is designed to help you narrow the problem before changing the Mac.
 
