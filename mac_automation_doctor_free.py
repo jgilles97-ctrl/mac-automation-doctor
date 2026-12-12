@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Mac Automation Doctor Free Edition v1
+Mac Automation Doctor Free Edition 1.0.3
 Read-only, local-first macOS user LaunchAgents background automation diagnostic utility.
 """
 
@@ -49,14 +49,26 @@ FINDING_CATALOG: dict[str, dict[str, str]] = {
     },
     "program_path_missing": {
         "severity": "CRITICAL",
-        "title": "Referenced Executable Missing",
-        "why_it_matters": "The specified executable binary or script path does not exist on disk, causing launchd spawn failures (`posix_spawn` error 2) whenever triggered.",
-        "remediation_guidance": "Verify the script or executable path. Reinstall the missing executable, update `Program` or `ProgramArguments` in the plist, or unload/remove the service plist if no longer needed.",
+        "title": "Program or executable path missing",
+        "why_it_matters": "No program was specified, or an absolute program path could not be found at scan time.",
+        "remediation_guidance": "Check the original Program and ProgramArguments settings and confirm where the executable is installed.",
+    },
+    "program_not_absolute": {
+        "severity": "HIGH",
+        "title": "Program needs an absolute path",
+        "why_it_matters": "An explicit Program must start with /. The scanner did not look up this value.",
+        "remediation_guidance": "Check the full executable path with the job owner. A leading tilde is not an absolute path.",
+    },
+    "program_path_unverified": {
+        "severity": "INFO",
+        "title": "Program location unverified",
+        "why_it_matters": "The location depends on the job's launch context or could not be inspected. This does not establish that the executable is missing.",
+        "remediation_guidance": "Check the original program setting. A relative first argument can be valid when Program is absent.",
     },
     "executable_symlink_broken": {
         "severity": "CRITICAL",
         "title": "Broken Executable Symlink",
-        "why_it_matters": "The target binary path is a symbolic link pointing to a non-existent file, causing immediate launchd execution failures.",
+        "why_it_matters": "The executable path was a symbolic link whose target could not be found at scan time.",
         "remediation_guidance": "Re-create the missing target file, update the symlink to point to a valid binary path with `ln -sf`, or update the plist path directly.",
     },
     "executable_permissions_insecure": {
@@ -68,32 +80,44 @@ FINDING_CATALOG: dict[str, dict[str, str]] = {
     "executable_not_executable": {
         "severity": "HIGH",
         "title": "Target Path Is Not Executable",
-        "why_it_matters": "The program path exists on disk but lacks execute permissions (`+x`) or points to a directory rather than an executable file.",
-        "remediation_guidance": "Grant execute permissions using `chmod +x <path>` or point the plist to the actual binary file instead of a directory.",
+        "why_it_matters": "The program path is not a regular file or has no execute bits set.",
+        "remediation_guidance": "Confirm the intended file and its permissions with the job owner.",
     },
     "working_directory_missing": {
         "severity": "MEDIUM",
-        "title": "Working Directory Does Not Exist",
-        "why_it_matters": "launchd will fail to set the configured `WorkingDirectory` prior to process execution, which can break relative file references or cause process initialization failure.",
-        "remediation_guidance": "Create the missing directory with `mkdir -p <dir_path>` or update `WorkingDirectory` in the plist to a valid path.",
+        "title": "Working directory missing",
+        "why_it_matters": "The absolute WorkingDirectory path was missing at scan time.",
+        "remediation_guidance": "Check the working directory specified by the job.",
     },
     "stdout_path_parent_missing": {
         "severity": "MEDIUM",
-        "title": "Standard Output Log Directory Missing",
-        "why_it_matters": "The directory meant to contain `StandardOutPath` does not exist, preventing launchd from capturing standard output logs.",
-        "remediation_guidance": "Create the parent log directory using `mkdir -p <parent_directory>`.",
+        "title": "Standard output log directory missing",
+        "why_it_matters": "The parent directory of StandardOutPath was missing at scan time.",
+        "remediation_guidance": "Check the directory intended for standard output.",
     },
     "stderr_path_parent_missing": {
         "severity": "MEDIUM",
-        "title": "Standard Error Log Directory Missing",
-        "why_it_matters": "The directory meant to contain `StandardErrorPath` does not exist, preventing launchd from recording error logs.",
-        "remediation_guidance": "Create the parent log directory using `mkdir -p <parent_directory>`.",
+        "title": "Standard error log directory missing",
+        "why_it_matters": "The parent directory of StandardErrorPath was missing at scan time.",
+        "remediation_guidance": "Check the directory intended for standard error.",
     },
     "duplicate_label": {
         "severity": "HIGH",
         "title": "Duplicate Service Label in User LaunchAgents",
-        "why_it_matters": "Multiple launchd plist files share the exact same `Label`. launchd will only register one instance, leading to conflicting or non-deterministic service execution.",
+        "why_it_matters": "At least two readable job definitions have the same nonblank Label. This check does not determine which jobs are loaded.",
         "remediation_guidance": "Assign unique reverse-DNS labels (e.g. `com.user.task1`, `com.user.task2`) to each distinct plist file.",
+    },
+    "invalid_disabled": {
+        "severity": "MEDIUM",
+        "title": "Disabled is not a Boolean",
+        "why_it_matters": "An unexpected value cannot tell you whether this job should load by default.",
+        "remediation_guidance": "Review how the job writes its Disabled setting. This check cannot tell if it is running.",
+    },
+    "invalid_run_at_load": {
+        "severity": "MEDIUM",
+        "title": "RunAtLoad is not a Boolean",
+        "why_it_matters": "This field does not contain a true or false value.",
+        "remediation_guidance": "Check the original job definition before changing how it starts.",
     },
     "job_disabled": {
         "severity": "INFO",
@@ -104,8 +128,8 @@ FINDING_CATALOG: dict[str, dict[str, str]] = {
     "malformed_program_arguments": {
         "severity": "HIGH",
         "title": "Malformed Program / ProgramArguments",
-        "why_it_matters": "The plist specifies `ProgramArguments` as empty, non-array, or containing non-string values, which launchd cannot interpret as a valid argument vector.",
-        "remediation_guidance": "Ensure `ProgramArguments` is a non-empty array of strings. When `Program` is explicitly set, `ProgramArguments[0]` does not need to equal `Program`.",
+        "why_it_matters": "The program setting is invalid or the argument list is empty or malformed.",
+        "remediation_guidance": "Check that Program is a nonblank string if present and ProgramArguments is a nonempty array of strings if present.",
     },
     "disk_space_low": {
         "severity": "HIGH",
@@ -126,6 +150,24 @@ FINDING_CATALOG: dict[str, dict[str, str]] = {
         "remediation_guidance": "Identify memory-heavy processes using Activity Monitor or `top` and restart or optimize them.",
     },
 }
+
+for field, title in (
+    ("working_directory", "WorkingDirectory"),
+    ("stdout_path_parent", "StandardOutPath parent"),
+    ("stderr_path_parent", "StandardErrorPath parent"),
+):
+    FINDING_CATALOG[field + "_unverified"] = {
+        "severity": "INFO",
+        "title": title + " unverified",
+        "why_it_matters": "The setting is not an absolute path or the folder could not be inspected.",
+        "remediation_guidance": "Check the original setting and the job's launch context before assuming a folder is missing.",
+    }
+    FINDING_CATALOG[field + "_not_directory"] = {
+        "severity": "MEDIUM",
+        "title": title + " is not a directory",
+        "why_it_matters": "The path points to a file or another item where a folder was expected.",
+        "remediation_guidance": "Confirm which directory the job should use.",
+    }
 
 SEVERITY_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3, "INFO": 4}
 
@@ -266,63 +308,97 @@ def system_snapshot(home: pathlib.Path) -> dict[str, Any]:
     }
 
 
+def _usable_text(value: Any) -> bool:
+    # Validate without changing the original path or label.
+    return isinstance(value, str) and bool(value.strip()) and "\x00" not in value
+
+
 def first_program(obj: dict[str, Any]) -> tuple[str | None, str | None]:
-    p = obj.get("Program")
+    if "Program" in obj:
+        program = obj["Program"] if _usable_text(obj["Program"]) else None
+        return program, program
     args = obj.get("ProgramArguments")
-
-    p_str = p.strip() if isinstance(p, str) and p.strip() else None
-    args_str = None
-    if isinstance(args, list) and args and isinstance(args[0], str) and args[0].strip():
-        args_str = args[0].strip()
-
-    first = p_str or args_str
-    return first, p_str
+    if "BundleProgram" not in obj and isinstance(args, list) and args and _usable_text(args[0]):
+        return args[0], None
+    return None, None
 
 
-def check_executable_security(p: pathlib.Path) -> list[str]:
-    warnings: list[str] = []
+def _probe(raw: str, *, follow: bool = True) -> tuple[bool | None, os.stat_result | None]:
+    """Distinguish a missing absolute path from one we cannot check."""
+    if not _usable_text(raw) or not os.path.isabs(raw):
+        return None, None
     try:
-        st = p.stat()
-        if not (st.st_mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)) and not p.is_dir():
-            warnings.append("executable_not_executable")
-        if p.is_dir():
-            warnings.append("executable_not_executable")
-        if st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
-            warnings.append("executable_permissions_insecure")
+        return True, os.stat(raw) if follow else os.lstat(raw)
+    except FileNotFoundError:
+        return False, None
+    except (OSError, ValueError, OverflowError):
+        return None, None
 
-        parent_st = p.parent.stat()
-        if parent_st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
-            if "executable_permissions_insecure" not in warnings:
-                warnings.append("executable_permissions_insecure")
-    except Exception:
-        pass
+
+def check_executable_security(raw: str, st: os.stat_result) -> list[str]:
+    warnings: list[str] = []
+    if not stat.S_ISREG(st.st_mode) or not st.st_mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH):
+        warnings.append("executable_not_executable")
+    _, parent = _probe(os.path.dirname(raw))
+    if any(item and item.st_mode & (stat.S_IWGRP | stat.S_IWOTH) for item in (st, parent)):
+        warnings.append("executable_permissions_insecure")
     return warnings
 
 
-def path_status(raw: str | None, home: pathlib.Path) -> dict[str, Any]:
-    if not raw:
-        return {"kind": "missing", "display": None, "exists": None, "is_symlink": False}
-    expanded = os.path.expanduser(raw)
-    p = pathlib.Path(expanded)
-    if os.path.isabs(expanded):
-        is_sym = p.is_symlink()
-        exists = p.exists()
+def path_status(
+    raw: str | None, home: pathlib.Path, *, warnings: list[str] | None = None
+) -> dict[str, Any]:
+    if not _usable_text(raw):
+        return {"kind": "missing", "display": None, "exists": None, "is_symlink": None}
+    if not os.path.isabs(raw):
+        # launchd's lookup context is independent of this Terminal session.
         return {
-            "kind": "absolute",
-            "display": home_redact(str(p), home),
-            "exists": exists,
-            "is_symlink": is_sym,
-            "basename": p.name,
+            "kind": "command_or_relative",
+            "display": raw,
+            "exists": None,
+            "resolved_path": None,
+            "is_symlink": None,
+            "basename": os.path.basename(raw),
         }
-    which = shutil.which(raw)
+    exists, st = _probe(raw)
+    link_exists, link = _probe(raw, follow=False)
+    is_link = stat.S_ISLNK(link.st_mode) if link is not None else link_exists
+    if warnings is not None:
+        if st is not None:
+            warnings.extend(check_executable_security(raw, st))
+        elif exists is False:
+            warnings.append("executable_symlink_broken" if is_link else "program_path_missing")
+        else:
+            warnings.append("program_path_unverified")
     return {
-        "kind": "command_or_relative",
-        "display": raw,
-        "exists": which is not None,
-        "resolved_path": home_redact(which, home) if which else None,
-        "is_symlink": pathlib.Path(which).is_symlink() if which else False,
-        "basename": pathlib.Path(raw).name,
+        "kind": "absolute",
+        "display": home_redact(raw, home),
+        "exists": exists,
+        "is_symlink": is_link,
+        "basename": os.path.basename(raw),
     }
+
+
+def _directory_setting(row: dict[str, Any], field: str, raw: Any, home: pathlib.Path) -> None:
+    working = field == "working_directory"
+    display = home_redact(raw, home) if isinstance(raw, str) else None
+    exists, info = None, None
+    if _usable_text(raw) and os.path.isabs(raw):
+        exists, info = _probe(raw if working else os.path.dirname(raw))
+    is_directory = stat.S_ISDIR(info.st_mode) if info is not None else None
+    if working:
+        row[field] = {"display": display, "exists": exists, "is_directory": is_directory}
+    else:
+        row[field] = display
+        field += "_parent"
+        row[field + "_exists"] = exists
+        row[field + "_is_directory"] = is_directory
+    if exists is None:
+        row["warnings"].append(field + "_unverified")
+    elif not exists:
+        row["warnings"].append(field + "_missing")
+    elif not is_directory:
+        row["warnings"].append(field + "_not_directory")
 
 
 def scan_plist(path: pathlib.Path, home: pathlib.Path) -> dict[str, Any]:
@@ -330,18 +406,31 @@ def scan_plist(path: pathlib.Path, home: pathlib.Path) -> dict[str, Any]:
         "scope": "user_launch_agent",
         "plist": home_redact(str(path), home),
         "parse_ok": False,
-        "label": path.stem,
+        "label": None,
         "program": {"kind": "unknown", "display": None, "exists": None},
         "warnings": [],
     }
 
-    if path.is_symlink() and not path.exists():
-        row["warnings"].append("plist_parse_error")
-        row["parse_error_type"] = "BrokenPlistSymlink"
-        return row
-
+    # A name ending in .plist may be a directory, a link or a special file.
+    # Check the target before opening and the actual handle before parsing.
     try:
-        with path.open("rb") as f:
+        try:
+            kind = path.stat().st_mode
+        except FileNotFoundError:
+            if not path.is_symlink():
+                raise
+            row["warnings"].append("plist_parse_error")
+            row["parse_error_type"] = "BrokenPlistSymlink"
+            return row
+        if not stat.S_ISREG(kind):
+            row["warnings"].append("plist_parse_error")
+            row["parse_error_type"] = "NotRegularFile"
+            return row
+        with open(path, "rb", opener=lambda p, flags: os.open(p, flags | os.O_NONBLOCK)) as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                row["warnings"].append("plist_parse_error")
+                row["parse_error_type"] = "NotRegularFile"
+                return row
             obj = plistlib.load(f)
     except Exception as e:
         row["warnings"].append("plist_parse_error")
@@ -357,8 +446,8 @@ def scan_plist(path: pathlib.Path, home: pathlib.Path) -> dict[str, Any]:
     row["parse_ok"] = True
 
     label = obj.get("Label")
-    if isinstance(label, str) and label.strip():
-        row["label"] = label.strip()
+    if _usable_text(label):
+        row["label"] = label
     else:
         row["warnings"].append("missing_label")
 
@@ -368,50 +457,40 @@ def scan_plist(path: pathlib.Path, home: pathlib.Path) -> dict[str, Any]:
         row["disabled"] = True
 
     program_raw, explicit_p = first_program(obj)
-    row["program"] = path_status(program_raw, home)
+    warnings = row["warnings"]
+    row["program"] = path_status(program_raw, home, warnings=warnings)
+    args = obj.get("ProgramArguments")
+    invalid_args = "ProgramArguments" in obj and (
+        not isinstance(args, list) or not args
+        or not all(isinstance(arg, str) and "\x00" not in arg for arg in args)
+        or ("Program" not in obj and not _usable_text(args[0]))
+    )
+    if invalid_args or ("Program" in obj and explicit_p is None):
+        warnings.append("malformed_program_arguments")
+    if "Program" not in obj and "BundleProgram" in obj:
+        # BundleProgram needs app installation context, even if argv is present.
+        row["program"]["kind"] = "unknown"
+        warnings.append("program_path_unverified")
+    elif program_raw is None:
+        if "Program" not in obj and "ProgramArguments" not in obj:
+            warnings.append("program_path_missing")
+    elif row["program"]["kind"] == "command_or_relative":
+        warnings.append("program_not_absolute" if explicit_p is not None else "program_path_unverified")
 
-    p_args = obj.get("ProgramArguments")
-    if p_args is not None:
-        if not isinstance(p_args, list) or not p_args or not all(isinstance(x, str) for x in p_args):
-            row["warnings"].append("malformed_program_arguments")
-    if program_raw is None:
-        row["warnings"].append("program_path_missing")
-    else:
-        prog_info = row["program"]
-        if prog_info["kind"] == "absolute":
-            p_obj = pathlib.Path(os.path.expanduser(program_raw))
-            if p_obj.is_symlink() and not p_obj.exists():
-                row["warnings"].append("executable_symlink_broken")
-            elif not p_obj.exists():
-                row["warnings"].append("program_path_missing")
-            else:
-                for sec_w in check_executable_security(p_obj):
-                    if sec_w not in row["warnings"]:
-                        row["warnings"].append(sec_w)
-        elif prog_info["kind"] == "command_or_relative" and not prog_info["exists"]:
-            row["warnings"].append("program_path_missing")
+    for key, field in (
+        ("WorkingDirectory", "working_directory"),
+        ("StandardOutPath", "stdout_path"),
+        ("StandardErrorPath", "stderr_path"),
+    ):
+        if key in obj:
+            _directory_setting(row, field, obj[key], home)
 
-    wd = obj.get("WorkingDirectory")
-    if isinstance(wd, str) and wd.strip():
-        wd_path = pathlib.Path(os.path.expanduser(wd.strip()))
-        row["working_directory"] = {
-            "display": home_redact(str(wd_path), home),
-            "exists": wd_path.exists(),
-        }
-        if not wd_path.exists():
-            row["warnings"].append("working_directory_missing")
-
-    for key, out_key in (("StandardOutPath", "stdout_path"), ("StandardErrorPath", "stderr_path")):
-        value = obj.get(key)
-        if isinstance(value, str) and value.strip():
-            p = pathlib.Path(os.path.expanduser(value.strip()))
-            row[out_key] = home_redact(str(p), home)
-            parent_exists = p.parent.exists()
-            row[out_key + "_parent_exists"] = parent_exists
-            if not parent_exists:
-                row["warnings"].append(out_key + "_parent_missing")
-
-    run_at_load = bool(obj.get("RunAtLoad", False))
+    run_at_load = obj.get("RunAtLoad", False)
+    if "Disabled" in obj and not isinstance(disabled, bool):
+        row["warnings"].append("invalid_disabled")
+    if not isinstance(run_at_load, bool):
+        row["warnings"].append("invalid_run_at_load")
+        run_at_load = None
     keep_alive = obj.get("KeepAlive", False)
     row["run_at_load"] = run_at_load
     # Keep normal Boolean settings and maps, including PathState. Do not
@@ -434,25 +513,26 @@ def scan_plist(path: pathlib.Path, home: pathlib.Path) -> dict[str, Any]:
     return row
 
 
-def collect_user_services(home: pathlib.Path) -> list[dict[str, Any]]:
+def collect_user_services(home: pathlib.Path, incomplete: list[dict[str, str]] | None = None) -> list[dict[str, Any]]:
     user_agents = home / "Library" / "LaunchAgents"
     rows: list[dict[str, Any]] = []
-    if not user_agents.is_dir():
-        return rows
-
     try:
-        plists = sorted(user_agents.glob("*.plist"))
-    except Exception:
+        plists = sorted(p for p in user_agents.iterdir() if p.name.endswith(".plist"))
+    except FileNotFoundError:
+        return rows
+    except OSError as error:
+        if incomplete is not None:
+            incomplete.append({"scope": "user_launch_agent", "reason": type(error).__name__})
         return rows
 
     for path in plists:
         rows.append(scan_plist(path, home))
 
-    counts = Counter(r["label"] for r in rows if r.get("parse_ok") and r.get("label"))
-    for row in rows:
-        if counts.get(row.get("label"), 0) > 1:
-            if "duplicate_label" not in row["warnings"]:
-                row["warnings"].append("duplicate_label")
+    labeled = [r for r in rows if r["parse_ok"] and r["label"] is not None]
+    counts = Counter(r["label"] for r in labeled)
+    for row in labeled:
+        if counts[row["label"]] > 1:
+            row["warnings"].append("duplicate_label")
             row["duplicate_label_count"] = counts[row["label"]]
 
     return rows
@@ -499,6 +579,11 @@ def summarize(services: list[dict[str, Any]], system_warnings: list[str]) -> dic
         "services_with_warnings": sum(1 for r in services if r.get("warnings")),
         "parse_failures": sum(1 for r in services if not r.get("parse_ok")),
     }
+
+
+def markdown_value(value: str) -> str:
+    """Keep job-provided text in one code span. JSON retains the original label."""
+    return value.replace("\r", "\\r").replace("\n", "\\n").replace("`", "\\x60")
 
 
 def markdown_report(report: dict[str, Any]) -> str:
@@ -550,15 +635,18 @@ def markdown_report(report: dict[str, Any]) -> str:
 
     lines += ["", "## User Service Findings"]
     findings = [r for r in report["services"] if r.get("warnings")]
-    if not findings:
+    if report.get("incomplete_scopes"):
+        lines.append("Incomplete scan. The LaunchAgents folder could not be read. No conclusion about these jobs is possible.")
+    elif not findings:
         lines.append("No launchd warnings found in user LaunchAgents.")
     else:
         for row in findings:
-            label = row.get("label", "unknown")
+            label = row.get("label") or "(label unavailable)"
             scope = row.get("scope", "user_launch_agent")
             plist = row.get("plist", "unknown")
-            prog = row.get("program", {}).get("display", "N/A")
+            prog = row.get("program", {}).get("display") or "(program unavailable)"
 
+            label, plist, prog = (markdown_value(s) for s in (label, plist, prog))
             lines += [f"### Service: `{label}` ({scope})", f"- **Plist:** `{plist}`", f"- **Program:** `{prog}`", ""]
             for w in row.get("warnings", []):
                 root_type = row.get("parse_error_root_type") if w == "plist_parse_error" else None
@@ -647,7 +735,8 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     system_info = system_snapshot(home)
-    services = collect_user_services(home)
+    incomplete = []
+    services = collect_user_services(home, incomplete)
     summary = summarize(services, system_info.get("warnings", []))
 
     report: dict[str, Any] = {
@@ -660,6 +749,7 @@ def main() -> int:
         "system": system_info,
         "summary": summary,
         "services": services,
+        "incomplete_scopes": incomplete,
         "upgrade_info": {
             "pro_features": [
                 "Expanded scan of the current user's ~/Library/LaunchAgents, /Library/LaunchAgents, and /Library/LaunchDaemons",
@@ -681,7 +771,7 @@ def main() -> int:
     if args.stdout:
         print(md)
     else:
-        print("MAC_AUTOMATION_DOCTOR_FREE=PASS")
+        print("MAC_AUTOMATION_DOCTOR_FREE=PARTIAL" if incomplete else "MAC_AUTOMATION_DOCTOR_FREE=PASS")
         print(f"report_json={json_path}")
         print(f"report_md={md_path}")
         print(f"services_scanned={summary['service_count']}")

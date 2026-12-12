@@ -1,14 +1,14 @@
-# Mac Automation Doctor Free 1.0.2
+# Mac Automation Doctor Free 1.0.3
 
 Mac Automation Doctor Free is a local, read-only diagnostic for macOS background automation. It checks the current user's `~/Library/LaunchAgents` folder and saves Markdown and JSON reports locally.
 
 ## What the Free edition checks
 
 - LaunchAgent property-list syntax and configuration problems
-- Missing or invalid executable references
-- Duplicate labels within the current user's LaunchAgents
-- Missing working, output, or log directories
-- Path, runtime-context, and permission issues that may prevent expected execution
+- Missing executables and invalid program settings
+- Exact duplicate `Label` values within the current user's LaunchAgents
+- Missing working directories and missing parent folders for standard output and error logs
+- Path and permission warnings to review before changing a job
 - A local system snapshot with macOS version, memory pressure, swap, home-disk space, load average, and common runtime availability
 
 Free scans only `~/Library/LaunchAgents`. It does not scan `/Library/LaunchAgents`, `/Library/LaunchDaemons`, or Apple's `/System/Library` folders.
@@ -33,6 +33,17 @@ cd mac-automation-doctor-free
 Python 3.9 or newer is required. By default, reports are saved under `~/Desktop/Mac-Automation-Doctor-Free-Reports/`. Open the newest folder and review `report.md` and `report.json`. You can also pass `--output DIR` to choose a report folder or `--stdout` to print the Markdown report in Terminal.
 
 Open the file shown after `report_md=`. `PASS` means the report was written. Read `services_scanned` and `services_with_warnings` to see what the tool found. With `--stdout`, Terminal shows the report instead of those summary lines. Both files are still saved.
+
+## What changed in 1.0.3
+
+- If the tool cannot list your LaunchAgents folder, the report marks the scan incomplete and Terminal shows `PARTIAL` in the standard summary. A missing folder is normal on a Mac with no user LaunchAgents.
+
+- Duplicate checks compare the original, nonblank `Label` strings in readable jobs, including spaces. A filename never supplies a label. The JSON `label` is null when the label is missing, invalid or unreadable. Use the plist path to find the file.
+- An explicit `Program` needs an absolute path beginning with `/`. A relative first entry in `ProgramArguments` can be valid when `Program` is absent. Free leaves that location unverified. It never searches your Terminal session's PATH or current folder for a job's program.
+- A literal `~` in a job setting is left unexpanded. In the report, a path inside your home directory can also be shortened to `~/…` for privacy. Check the original file if you see a warning. In JSON, `program.kind` distinguishes an absolute path from a command or relative path.
+- For working directories and log parents, the report distinguishes a missing folder from a file in its place. A check marked unverified means the tool could not establish the location or inspect it. JSON uses null for unknown existence. Log checks cover the parent folder only.
+
+The checks describe files at scan time. They cannot establish whether a job loaded or ran successfully.
 
 ## What changed in 1.0.2
 

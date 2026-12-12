@@ -47,10 +47,13 @@ jobs:
           forbidden = [
               b'-----BEGIN PRIVATE KEY-----',
               b'-----BEGIN RSA PRIVATE KEY-----',
-              b'/Users/josephgilles',
+              b'/Volumes' + b'/',
               b'github_pat_',
               b'ghp_',
           ]
+          import re
+          if re.search(rb'/Users' + rb'/[^{}\s]', text):
+              raise SystemExit('UNEXPECTED_USER_PATH')
           for marker in forbidden:
               if marker in text:
                   raise SystemExit(f'FORBIDDEN_CONTENT:{marker!r}')
@@ -69,7 +72,7 @@ jobs:
                   zf.writestr(zi, files[name])
 
           digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-          expected = '7f9cdfdd5e8fe3e9d5e7b05197f27a737216bdb67a780d16bf88e2692db8bdc2'
+          expected = '2935115520cff44b808ea43ede469d7c26a59e2492a1ddbb4dd1509250f44aa2'
           if digest != expected:
               raise SystemExit(f'ZIP_SHA_MISMATCH expected={expected} actual={digest}')
 
@@ -90,7 +93,7 @@ jobs:
           (out / 'BUILD-RECEIPT.txt').write_text(
               'MAC_AUTOMATION_DOCTOR_FREE_CANONICAL=PASS\n'
               f'SHA256={digest}\n'
-              'SOURCE_CODE_GIT_BLOB=a37fc8ff8979dff9dd270a047cd4180152945cfc\n'
+              'SOURCE_CODE_GIT_BLOB=edb92e58274d1591a9a3ce17007be438801343a1\n'
               'TERMS_GIT_BLOB=e989109c0cc44a84a1df18c22bb234abde704a3f\n',
               encoding='utf-8',
           )
