@@ -74,7 +74,7 @@ A LaunchAgent may appear to do nothing when the job actually starts but cannot c
 
 [Mac Automation Doctor Free](../README.md) checks common LaunchAgent failure points including missing executables, plist validity, directories, permissions, duplicate labels, and related local automation context.
 
-**[Download Mac Automation Doctor Free](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.1-free/mac-automation-doctor-free.zip)**
+**[Download Mac Automation Doctor Free 1.0.2](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.2-free/mac-automation-doctor-free.zip)**
 
 It runs locally and makes no automatic repairs, so you can narrow the likely cause before changing the automation.
 

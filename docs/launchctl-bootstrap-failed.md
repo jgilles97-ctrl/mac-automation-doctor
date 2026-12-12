@@ -81,9 +81,9 @@ The attribute's presence or absence alone does not identify the cause. Do not re
 - relevant permission problems;
 - local automation/runtime context.
 
-**[Download Mac Automation Doctor Free](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.1-free/mac-automation-doctor-free.zip)**
+**[Download Mac Automation Doctor Free 1.0.2](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.2-free/mac-automation-doctor-free.zip)**
 
-The diagnostic is local and read-only. It does not unload services, delete files, kill processes, or automatically rewrite your plist.
+The diagnostic writes local Markdown and JSON reports. It leaves your plist and running services alone.
 
 ## Apple references
 

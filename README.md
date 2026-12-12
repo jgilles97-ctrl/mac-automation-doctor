@@ -2,7 +2,7 @@
 
 **Your automation works in Terminal. Why does it fail in the background?**
 
-Mac Automation Doctor Free is a local, read-only troubleshooting tool for macOS LaunchAgents and background automation. It looks for common deterministic problems that can make a script or scheduled job work manually but fail when `launchd` runs it.
+Check the jobs in `~/Library/LaunchAgents` for a missing program, a broken settings file or a folder that no longer exists. Mac Automation Doctor Free writes two reports on your Mac. It leaves the jobs and their settings alone.
 
 Checking a job installed for everyone on the Mac? The $9 edition also scans system-wide LaunchAgents and LaunchDaemons and flags duplicate job names across folders. [Get Mac Automation Doctor v1 on itch.io.](https://cenluma.itch.io/mac-automation-doctor)
 
@@ -18,13 +18,13 @@ These screenshots use synthetic sample data. They show the real Free 1.0 report 
 
 ## Download
 
-**[Download Mac Automation Doctor Free 1.0.1](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.1-free/mac-automation-doctor-free.zip)**
+**[Download Mac Automation Doctor Free 1.0.2](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.2-free/mac-automation-doctor-free.zip)**
 
-SHA-256: `55fce46b48c0fb59a630def9208ddca69153ec144d5394734dc6446ebdce1438`
+SHA-256: `7f9cdfdd5e8fe3e9d5e7b05197f27a737216bdb67a780d16bf88e2692db8bdc2`
 
-The ZIP contents are inspectable source files and documentation. The diagnostic is read-only: it reports likely causes and does not unload services, kill processes, edit plists, or apply repairs.
+[What changed in 1.0.2](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/tag/v1.0.2-free) · [Earlier releases](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases)
 
-The release ZIP is the easiest download. The source is also available in this repository for inspection.
+The ZIP includes the Python script, a README and the usage terms. It does not unload services, stop processes, change job settings or apply repairs.
 
 ## What it checks
 
@@ -65,13 +65,12 @@ It diagnoses and explains. You decide what to change.
 
 ## Quick start
 
-1. Download and unzip the release.
-2. Make sure Python 3.9 or newer is available on the Mac.
-3. Run the included diagnostic from Terminal.
-4. If you use `--stdout`, the Markdown report is also printed in Terminal, but the tool still writes both `report.md` and `report.json` to the default timestamped report folder or the directory supplied with `--output`.
-5. Review the findings before making any manual changes.
+1. Unzip the download. You’ll need macOS and Python 3.9 or later.
+2. In Terminal, type `cd` followed by a space. Drag in the extracted folder and press Return.
+3. Run `python3 mac_automation_doctor_free.py`.
+4. Open the file shown after `report_md=`. A `PASS` means the report was written. Check `services_scanned` and `services_with_warnings` to see what the tool found.
 
-The tool is designed for people who use LaunchAgents, scripts, local automation, developer tools, or background jobs and want a safer first troubleshooting pass before editing system configuration.
+The scan saves `report.md` and `report.json` together in a new folder under `~/Desktop/Mac-Automation-Doctor-Free-Reports/`. Use `--output DIR` to choose a folder. With `--stdout`, Terminal displays the report in place of the summary lines and both files are still saved.
 
 ## Common problems this can help investigate
 
@@ -86,15 +85,17 @@ The tool is designed for people who use LaunchAgents, scripts, local automation,
 
 The **Free** edition is a useful no-cost, source-visible diagnostic for the current user's `~/Library/LaunchAgents`. It includes local system metrics and JSON/Markdown reports.
 
-The separate paid [Mac Automation Doctor v1 release on itch.io](https://cenluma.itch.io/mac-automation-doctor) is listed at **$9 or more** and is described there as a frozen QA release. It expands the scan to the current user's `~/Library/LaunchAgents`, `/Library/LaunchAgents`, and `/Library/LaunchDaemons`. Running it with `--include-apple` also scans `/System/Library/LaunchAgents` and `/System/Library/LaunchDaemons`. It checks duplicate labels across the scopes it scans and includes the same local memory, swap, and home-disk summary plus JSON/Markdown reports.
+The separate paid [Mac Automation Doctor v1 release on itch.io](https://cenluma.itch.io/mac-automation-doctor) costs **$9 or more**. The recommended paid download is `mac-automation-doctor-v1.0.1.zip`. It expands the scan to the current user's `~/Library/LaunchAgents`, `/Library/LaunchAgents`, and `/Library/LaunchDaemons`. Running it with `--include-apple` also scans `/System/Library/LaunchAgents` and `/System/Library/LaunchDaemons`. It checks duplicate labels across the scopes it scans and includes the same local memory, swap, and home-disk summary plus JSON/Markdown reports.
 
-The v1 download is a ZIP of Python source and documentation, not a signed `.app`; its included README shows how to run it with `/usr/bin/python3`. This current v1 does **not** include interactive HTML reports, historical comparisons/diffs, or sanitized support-bundle export.
+The paid ZIP contains Python source and documentation. It requires Terminal and Python 3 at `/usr/bin/python3`. It has no signed app, interactive HTML report, scan history or sanitized support export.
 
-The tool makes no network or AI/model calls at runtime. This README discloses AI assistance for drafting, organization, and testing support.
+[See a sample paid report with two jobs that share a name](https://cenluma.com/mac-automation-doctor-report/). The example uses fictional data.
+
+AI helped with code, documentation and tests. The scan runs locally without calling an AI service.
 
 ## Privacy and safety
 
-Diagnostics run locally. The Free tool does not send diagnostic data to Cenluma or an AI service. As with any troubleshooting output, inspect files before sharing them with another person or service.
+Free 1.0.2 no longer asks your Mac to list Shortcuts. Older Free JSON reports can include the first Shortcut name. Review both report files for job names, paths and other personal details before sharing. The scan sends no reports to Cenluma.
 
 ## Scope
 

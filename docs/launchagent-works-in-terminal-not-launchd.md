@@ -94,7 +94,7 @@ This utility does not inspect macOS privacy grants, determine which app should r
 
 [Mac Automation Doctor Free](../README.md) performs a local, read-only pass over several of these deterministic failure points, including plist validity, missing executables, duplicate labels, directories, permissions, and related automation context.
 
-**[Download the free release](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.1-free/mac-automation-doctor-free.zip)**
+**[Download Mac Automation Doctor Free 1.0.2](https://github.com/jgilles97-ctrl/mac-automation-doctor/releases/download/v1.0.2-free/mac-automation-doctor-free.zip)**
 
 It makes no automatic repairs, requires no cloud AI service for diagnostic decisions, and is designed to help you narrow the problem before changing the Mac.
 
