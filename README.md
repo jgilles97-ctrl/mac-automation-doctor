@@ -71,9 +71,9 @@ The scan saves `report.md` and `report.json` together in a new folder under `~/D
 
 Start with **Free** for jobs in your own `~/Library/LaunchAgents`. It’s a source-visible Python utility. You get Markdown and JSON reports with a snapshot of memory, swap and disk space.
 
-The separate paid [Mac Automation Doctor v1 release on itch.io](https://cenluma.itch.io/mac-automation-doctor) costs **$9 or more**. The recommended paid download is `mac-automation-doctor-v1.0.1.zip`. It expands the scan to the current user's `~/Library/LaunchAgents`, `/Library/LaunchAgents`, and `/Library/LaunchDaemons`. Running it with `--include-apple` also scans `/System/Library/LaunchAgents` and `/System/Library/LaunchDaemons`. It checks duplicate labels across the scopes it scans and includes the same local memory, swap, and home-disk summary plus JSON/Markdown reports.
+The separate paid [Mac Automation Doctor v1 release on itch.io](https://cenluma.itch.io/mac-automation-doctor) costs **$9 or more**. The recommended paid download is `mac-automation-doctor-v1.0.2.zip`. It expands the scan to the current user's `~/Library/LaunchAgents`, `/Library/LaunchAgents`, and `/Library/LaunchDaemons`. Running it with `--include-apple` also scans `/System/Library/LaunchAgents` and `/System/Library/LaunchDaemons`. It checks duplicate labels across the scopes it scans and includes the same local memory, swap, and home-disk summary plus JSON/Markdown reports.
 
-In paid 1.0.1, a filename can be mistaken for a job label when a setting is missing or unreadable. Compare the actual `Label` values before treating a duplicate warning as a match. For commands without an absolute path, check the job’s own environment.
+Paid 1.0.2 compares the actual `Label` values in readable files. If you’re looking at an older report, recheck any duplicates. Older versions could treat a filename as the job label. A job name can also appear in two different launchd domains without causing a conflict.
 
 The paid ZIP contains Python source and documentation. It requires Terminal and Python 3 at `/usr/bin/python3`. It has no signed app, interactive HTML report, scan history or sanitized support export.
 
